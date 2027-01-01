@@ -594,9 +594,9 @@ def edit_profile():
     # Return template on GET or if form fails validation
     return render_template("edit_profile.html", form = form)
 
+@app.route("/user/list")
 @login_required
 @permission_required('board')
-@app.route("/user/list")
 def user_list():
     if request.args.get('filter_by') and request.args.get('search_query'):
         filter_by = request.args.get('filter_by')
