@@ -106,18 +106,63 @@ pip install -r requirements.txt
 # Create a .env file
 echo "SECRET_KEY=your-secret-key" > .env
 
+# Create the database tables (also needed after pulling new migrations)
+flask --app app db upgrade
+
 # Run the app
 python app.py
 ```
 
-The app runs at `http://127.0.0.1:5000`. A local SQLite database is created automatically on first run at `instance/project.db`.
+The app runs at `http://127.0.0.1:5000`. Without `DATABASE_URL`, it uses a local SQLite database at `instance/project.db`. On the first `db upgrade`, a "Seeding skipped" message is expected because the tables don't exist yet. Uploading files needs the R2 variables listed under [Environment Variables](#environment-variables).
 
 **Using conda:**
 ```bash
 conda env create -f environment.yml
 conda activate neopteenv
+flask --app app db upgrade
 python app.py
 ```
+
+---
+
+## Demo
+
+```bash
+python scripts/demo.py
+```
+
+This serves the platform at `http://127.0.0.1:5001` with made-up users, hours and tasks, and prints the sample logins. It always uses a temporary database that is deleted on exit, even if `DATABASE_URL` is set.
+
+Sample output, generated with `python scripts/demo.py --samples`: [volunteer certificate](docs/samples/certificate.pdf) and [grades report](docs/samples/grades_report.pdf).
+
+---
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests use a temporary SQLite database and a fake file store, so they need no credentials or network. They cover role permissions, registration and login, hours approval, document uploads, the task and grading workflow, recurring reminders, PDF reports, and that the migrations build the full schema. GitHub Actions runs them on pull requests and pushes to `main`.
+
+---
+
+## Performance
+
+`python scripts/benchmark.py --members 100` times the busiest pages against sample data. Median time and SQL queries per request, on an Apple silicon Mac with SQLite:
+
+| Page | 100 members | 200 members |
+|---|---:|---:|
+| `/admin/dashboard` | 18 ms, 63 queries | 38 ms, 113 queries |
+| `/user/list` | 6 ms, 2 queries | 13 ms, 2 queries |
+| `/pending/hours` | 36 ms, 104 queries | 87 ms, 204 queries |
+| `/tasks/status` | 17 ms, 3 queries | 43 ms, 3 queries |
+| `/intern/dashboard` | 4 ms, 10 queries | 3 ms, 10 queries |
+| `/my/tasks` | 3 ms, 8 queries | 3 ms, 8 queries |
+| `/grades/view` | 15 ms, 8 queries | 16 ms, 8 queries |
+
+Member pages stay flat as the organization grows. `/pending/hours` and `/admin/dashboard` run extra queries for each member, so they are the first to optimize. Each query costs more against a hosted PostgreSQL database than it does here.
 
 ---
 
@@ -136,7 +181,10 @@ python app.py
 │   │   ├── css/            # Stylesheets per page
 │   │   └── js/             # Client-side scripts
 │   └── uploads/            # Uploaded task files and documents
-└── migrations/             # Flask-Migrate migration scripts
+├── migrations/             # Flask-Migrate migration scripts
+├── scripts/                # Demo and benchmark, on throwaway data
+├── tests/                  # pytest suite
+└── docs/samples/           # Sample generated PDFs
 ```
 
 ---
@@ -148,3 +196,6 @@ python app.py
 | `SECRET_KEY` | Flask session secret | `mysecretkey` (change in prod) |
 | `DATABASE_URL` | PostgreSQL connection string | Falls back to SQLite |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the first admin account on startup if it does not exist | Unset: no account is created |
+| `R2_ACCOUNT_ID` | Cloudflare account that stores uploads | None (uploads fail) |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2 credentials | None (uploads fail) |
+| `R2_BUCKET_NAME` | R2 bucket for uploads | `documents` |

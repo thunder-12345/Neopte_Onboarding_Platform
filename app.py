@@ -523,8 +523,8 @@ def notification():
     )
     return render_template("notification.html", logs=logs)
 
-@login_required
 @app.route("/edit/profile", methods=["GET", "POST"])
+@login_required
 def edit_profile():
     form = EditProfile()  # Create form to edit profile
 
