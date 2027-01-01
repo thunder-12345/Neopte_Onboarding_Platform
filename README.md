@@ -147,3 +147,4 @@ python app.py
 |---|---|---|
 | `SECRET_KEY` | Flask session secret | `mysecretkey` (change in prod) |
 | `DATABASE_URL` | PostgreSQL connection string | Falls back to SQLite |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the first admin account on startup if it does not exist | Unset: no account is created |

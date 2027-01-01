@@ -8,7 +8,6 @@ from project.forms import RegistrationForm, LoginForm, AddHoursForm, EditProfile
 from project.activity import log_event
 
 from fileinput import filename
-import random
 import os
 from werkzeug.utils import secure_filename
 from reportlab.lib.pagesizes import letter
@@ -38,59 +37,23 @@ def inject_now():
 # List of possible user roles
 roles = ["intern", "user", "volunteer", "board"]
 
-# Generate 20 random users with different roles for initial data
-# users_data = []
-# for i in range(1, 21):
-#     name = f"User{i}"
-#     email = f"user{i}@example.com"
-#     password = f"pass{i}123"
-#     role = random.choice(roles)
-#     users_data.append({"name": name, "email": email, "password": password, "role": role})
-
-# Create admin and real admin users if they don't exist, and add generated users to the database
-# with app.app_context():
-#     realAdmin = User.query.filter_by(email="realadmin@gmail.com").first()
-#     if not realAdmin:
-#         realAdmin = User(
-#             name="REAL ADMIN",
-#             email="realadmin@gmail.com",
-#             password="admin123",   # password hashed in User model
-#         )
-#         print(realAdmin.role)
-#         db.session.add(realAdmin)
-#         db.session.commit()
-#         print("realAdmin user created: realadmin@gmail.com / admin123")
-
+# Create the first admin from environment variables. Skipped unless both are set,
+# and an existing account is never changed.
 with app.app_context():
-    try:
-        jordanAdmin = User.query.filter_by(email="jordan@neoptefoundation.org").first()
-        if not jordanAdmin:
-            jordanAdmin = User(
-                name="Jordan",
-                email="jordan@neoptefoundation.org",
-                password="temppass"
-            )
-            jordanAdmin.role = "admin"
-            jordanAdmin.picture = "default.jpeg"
-            db.session.add(jordanAdmin)
-            db.session.commit()
-            print("Jordan admin created: jordan@neoptefoundation.org / temppass")
-    except Exception as e:
-        db.session.rollback()
-        print(f"Seeding skipped (tables not ready yet): {e}")
-
-# for u in users_data:
-#     # Avoid duplicates
-#     if not User.query.filter_by(email=u["email"]).first():
-#         user = User(
-#             name=u["name"],
-#             email=u["email"],
-#             password=u["password"],
-#         )
-#         db.session.add(user)
-#         print(f"Adding {u['name']} ({u['role']})")
-# db.session.commit()
-# print("20 users added successfully!")
+    admin_email = os.environ.get("ADMIN_EMAIL")
+    admin_password = os.environ.get("ADMIN_PASSWORD")
+    if admin_email and admin_password:
+        try:
+            if not User.query.filter_by(email=admin_email).first():
+                admin = User(name="Admin", email=admin_email, password=admin_password)
+                admin.role = "admin"
+                admin.picture = "default.jpeg"
+                db.session.add(admin)
+                db.session.commit()
+                print("Admin account created")
+        except Exception as e:
+            db.session.rollback()
+            print(f"Seeding skipped (tables not ready yet): {e}")
 
 # Route to upgrade a user's role (accessible by board and admin roles)
 @app.route("/upgrade/user", methods=["POST"])
