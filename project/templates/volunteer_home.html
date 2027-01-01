@@ -194,13 +194,13 @@
     <div class="grade-summary">
       <div class="summary-card">
         <div class="summary-label">Average Grade</div>
-        {% set total_score = completed_with_scores|sum(attribute='score') %}
+        {% set total_score = completed_with_scores|sum(attribute='percent') %}
         {% set average = (total_score / completed_with_scores|length)|round(1) %}
         <div class="summary-value">{{ average }}%</div>
       </div>
       <div class="summary-card">
         <div class="summary-label">Highest Grade</div>
-        {% set highest = completed_with_scores|map(attribute='score')|max %}
+        {% set highest = completed_with_scores|map(attribute='percent')|max|round(1) %}
         <div class="summary-value">{{ highest }}%</div>
       </div>
       <div class="summary-card">
