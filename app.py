@@ -110,6 +110,11 @@ def upgrade_user():
         flash("User not found!")
         return redirect(url_for(redirect_target.get(current_user.role, "user_dashboard")))
     
+    # The page never offers these, but the form can be posted by hand
+    if user.role == "admin" or role_choice not in roles:
+        flash("That role change is not allowed.")
+        return redirect(url_for(redirect_target.get(current_user.role, "user_dashboard")))
+
     old_role = user.role
     user.role = role_choice # Update user role
 
@@ -146,6 +151,10 @@ def delete_user():
         flash("User not found!")
         return redirect(url_for(redirect_target.get(current_user.role, "user_dashboard")))
     
+    if user.role == "admin":
+        flash("Admin accounts cannot be deleted here.")
+        return redirect(url_for(redirect_target.get(current_user.role, "user_dashboard")))
+
     log_event(
         actor=current_user,
         action="user_deleted",
@@ -354,10 +363,11 @@ def update_hours_log_status():
     log_id = request.form.get("log_id", type=int)  
     new_status = request.form.get("new_status", type=str)  
     log = Hours.query.get(log_id)
-    old_status = log.status
     if log:
+        old_status = log.status
 
-        if new_status == "Approved":
+        # Only count hours the first time they are approved
+        if new_status == "Approved" and old_status != "Approved":
             user = User.query.get(log.user_id)
             user.total_hours += log.amount
             
@@ -395,7 +405,7 @@ def update_hours_log_status():
         log.status = new_status
         db.session.commit()
 
-    return redirect(request.referrer or url_for('specific_log_hours', user_id=log.user_id))
+    return redirect(request.referrer or url_for('pending_hours'))
 
 @app.route('/pending/hours', methods=['GET'])
 @login_required
@@ -469,8 +479,8 @@ def update_document_status():
     doc_id = request.form.get("doc_id", type=int)  
     new_status = request.form.get("new_status", type=str)  
     document = Document.query.get(doc_id)
-    old_status = document.status
     if document:
+        old_status = document.status
         log_event(
             actor=current_user,
             action="document_status_changed",
@@ -1637,9 +1647,9 @@ def generate_grades_report(user):
     scored_assignments = [a for a in graded_assignments if a.score is not None]
     
     if scored_assignments:
-        total_score = sum(a.score for a in scored_assignments)
-        average_grade = total_score / len(scored_assignments)
-        highest_grade = max(a.score for a in scored_assignments)
+        percents = [a.percent for a in scored_assignments]
+        average_grade = sum(percents) / len(percents)
+        highest_grade = max(percents)
     else:
         average_grade = None
         highest_grade = None

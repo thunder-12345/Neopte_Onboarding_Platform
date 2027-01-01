@@ -141,6 +141,13 @@ class TaskAssignment(db.Model):
     task: Mapped["Task"] = relationship("Task", back_populates="assignments")
     user: Mapped["User"] = relationship("User", back_populates="task_assignments")
 
+    @property
+    def percent(self):
+        """Score as a percentage; a missing denominator means out of 100."""
+        if self.score is None:
+            return None
+        return self.score / (self.score_denominator or 100) * 100
+
 class Task(db.Model):
     __tablename__ = 'tasks'
     
