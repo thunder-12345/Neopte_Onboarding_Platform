@@ -5,3 +5,8 @@ instance/
 *.db
 .DS_Store
 .claude/
+
+# User uploads
+project/uploads/
+project/static/profile_pics/*
+!project/static/profile_pics/default.jpeg
